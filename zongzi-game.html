@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>包粽子小遊戲</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --rice-paper:#f6efd9;
+    --rice-paper-dark:#ece0bd;
+    --bamboo-dark:#2f4a2b;
+    --bamboo-darker:#233a20;
+    --leaf-green:#6f8f4e;
+    --leaf-green-dark:#4c6b32;
+    --braised-brown:#7a4a24;
+    --braised-brown-dark:#5c3618;
+    --festive-red:#b8272c;
+    --festive-red-dark:#8f1c20;
+    --egg-gold:#e2a63b;
+    --twine-brown:#8a5a2b;
+    --ink:#2c2418;
+    --card-bg:#fffaf0;
+    --shadow:0 6px 16px rgba(44,36,24,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 10%, rgba(184,39,44,0.06), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(111,143,78,0.10), transparent 45%),
+      var(--rice-paper);
+    color:var(--ink);
+    font-family:'Noto Sans TC', sans-serif;
+    min-height:100vh;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{
+    max-width:1080px;
+    margin:0 auto;
+    padding:28px 20px 60px;
+  }
+  header{
+    text-align:center;
+    margin-bottom:28px;
+  }
+  header .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+    letter-spacing:.14em;
+    color:var(--festive-red-dark);
+    font-weight:700;
+    margin-bottom:6px;
+  }
+  header .eyebrow::before, header .eyebrow::after{
+    content:"";
+    width:22px;height:1px;
+    background:var(--festive-red-dark);
+    opacity:.5;
+  }
+  h1{
+    font-family:'Noto Serif TC', serif;
+    font-weight:900;
+    font-size:clamp(30px, 5vw, 44px);
+    color:var(--bamboo-dark);
+    margin:0 0 8px;
+    letter-spacing:.02em;
+  }
+  header p{
+    margin:0;
+    color:#5a4f3a;
+    font-size:15px;
+  }
+
+  .board{
+    display:grid;
+    grid-template-columns:280px 1fr;
+    gap:28px;
+    align-items:start;
+  }
+  @media (max-width:760px){
+    .board{grid-template-columns:1fr;}
+  }
+
+  /* ---- Ingredient tray ---- */
+  .tray{
+    background:var(--card-bg);
+    border-radius:18px;
+    padding:18px;
+    box-shadow:var(--shadow);
+    border:1px solid rgba(44,36,24,0.06);
+  }
+  .tray h2{
+    font-family:'Noto Serif TC', serif;
+    font-size:17px;
+    margin:2px 0 14px;
+    color:var(--bamboo-dark);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .tray h2::before{
+    content:"";
+    width:6px;height:6px;
+    border-radius:50%;
+    background:var(--festive-red);
+    display:inline-block;
+  }
+  .ingredients{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+  }
+  @media (max-width:760px){
+    .ingredients{grid-template-columns:repeat(6,1fr);}
+  }
+  @media (max-width:480px){
+    .ingredients{grid-template-columns:repeat(3,1fr);}
+  }
+  .ingredient{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    padding:10px 4px 8px;
+    border-radius:14px;
+    background:var(--rice-paper);
+    border:1px solid rgba(44,36,24,0.08);
+    cursor:grab;
+    touch-action:none;
+    user-select:none;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .ingredient:hover{transform:translateY(-2px); box-shadow:0 4px 10px rgba(44,36,24,0.12);}
+  .ingredient.dragging-source{opacity:.35;}
+  .ingredient svg{width:42px;height:42px;display:block;}
+  .ingredient span{font-size:12px;font-weight:500;color:var(--ink);}
+  .ingredient .badge{
+    position:absolute;
+    top:-6px; right:-6px;
+    min-width:18px;height:18px;
+    border-radius:9px;
+    background:var(--festive-red);
+    color:#fff;
+    font-size:11px;
+    font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+    padding:0 4px;
+    box-shadow:0 2px 4px rgba(0,0,0,0.25);
+  }
+  .tray-hint{
+    margin-top:14px;
+    font-size:12px;
+    color:#8a7f66;
+    line-height:1.5;
+  }
+
+  /* ---- Station ---- */
+  .station{
+    background:var(--card-bg);
+    border-radius:18px;
+    padding:22px;
+    box-shadow:var(--shadow);
+    border:1px solid rgba(44,36,24,0.06);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    min-height:460px;
+    position:relative;
+    overflow:hidden;
+  }
+  .dropzone{
+    position:relative;
+    width:100%;
+    max-width:340px;
+    height:280px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin-top:6px;
+  }
+  .leaf-outline{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    opacity:0.9;
+  }
+  .dropzone.dragover .leaf-outline path.leafshape{
+    fill:rgba(111,143,78,0.28);
+    stroke:var(--leaf-green-dark);
+  }
+  .dropzone .empty-msg{
+    position:relative;
+    z-index:2;
+    text-align:center;
+    color:#7c8f63;
+    font-size:13px;
+    font-weight:500;
+    max-width:160px;
+    line-height:1.6;
+    pointer-events:none;
+  }
+  .pile{
+    position:absolute;
+    inset:0;
+    z-index:3;
+    pointer-events:none;
+  }
+  .pile-item{
+    position:absolute;
+    width:34px;height:34px;
+    filter:drop-shadow(0 3px 4px rgba(0,0,0,0.18));
+    animation:drop-in .28s ease;
+  }
+  .pile-item svg{width:100%;height:100%;}
+  @keyframes drop-in{
+    from{transform:translateY(-14px) scale(.6); opacity:0;}
+    to{transform:translateY(0) scale(1); opacity:1;}
+  }
+  .pile-more{
+    position:absolute;
+    background:var(--braised-brown-dark);
+    color:#fff;
+    font-size:11px;
+    font-weight:700;
+    border-radius:10px;
+    padding:2px 6px;
+    box-shadow:0 2px 4px rgba(0,0,0,0.2);
+  }
+
+  .controls{
+    margin-top:18px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+  button{
+    font-family:'Noto Sans TC', sans-serif;
+    border:none;
+    cursor:pointer;
+    border-radius:999px;
+    font-weight:700;
+    font-size:14px;
+    padding:11px 22px;
+    transition:transform .12s ease, box-shadow .12s ease, opacity .12s ease;
+  }
+  button:active{transform:scale(.96);}
+  .btn-primary{
+    background:var(--festive-red);
+    color:#fff;
+    box-shadow:0 4px 10px rgba(184,39,44,0.35);
+  }
+  .btn-primary:disabled{
+    background:#cbbf9e;
+    color:#8a7f66;
+    box-shadow:none;
+    cursor:not-allowed;
+  }
+  .btn-secondary{
+    background:transparent;
+    color:var(--bamboo-dark);
+    border:1px solid rgba(47,74,43,0.3);
+  }
+  .btn-secondary:hover{background:rgba(47,74,43,0.06);}
+
+  .summary-chips{
+    margin-top:14px;
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+    justify-content:center;
+    min-height:24px;
+  }
+  .chip{
+    font-size:12px;
+    background:var(--rice-paper);
+    border:1px solid rgba(44,36,24,0.1);
+    padding:4px 10px;
+    border-radius:999px;
+    color:#5a4f3a;
+  }
+
+  /* ---- Floating drag ghost ---- */
+  .ghost{
+    position:fixed;
+    top:0; left:0;
+    width:56px;height:56px;
+    pointer-events:none;
+    z-index:999;
+    transform:translate(-50%,-50%);
+    filter:drop-shadow(0 6px 10px rgba(0,0,0,0.3));
+  }
+  .ghost svg{width:100%;height:100%;}
+
+  /* ---- Result panel ---- */
+  .result{
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    animation:fade-up .4s ease;
+  }
+  .result.show{display:flex;}
+  @keyframes fade-up{
+    from{opacity:0; transform:translateY(10px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+  .zongzi-final{width:170px;height:190px;margin-top:4px;}
+  .zongzi-final .twine{
+    stroke-dasharray:260;
+    stroke-dashoffset:260;
+  }
+  .zongzi-final.tied .twine{
+    stroke-dashoffset:0;
+    transition:stroke-dashoffset 1s ease;
+  }
+  .result h3{
+    font-family:'Noto Serif TC', serif;
+    color:var(--festive-red-dark);
+    font-size:22px;
+    margin:14px 0 4px;
+  }
+  .result p{
+    margin:0 0 12px;
+    color:#5a4f3a;
+    font-size:13px;
+    max-width:280px;
+  }
+
+  .station .game-view{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    width:100%;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">端午手作</div>
+    <h1>包粽子小遊戲</h1>
+    <p>拖曳材料到粽葉上，按下「包粽子」看看你包出什麼口味！</p>
+  </header>
+
+  <div class="board">
+    <!-- Ingredient tray -->
+    <div class="tray">
+      <h2>材料籃</h2>
+      <div class="ingredients" id="ingredientTray"></div>
+      <div class="tray-hint">拖曳材料到右邊的粽葉上，或直接點一下也可以加進去。</div>
+    </div>
+
+    <!-- Station -->
+    <div class="station">
+      <div class="game-view" id="gameView">
+        <div class="dropzone" id="dropzone">
+          <svg class="leaf-outline" viewBox="0 0 340 280" xmlns="http://www.w3.org/2000/svg">
+            <path class="leafshape" d="M170 20 C 260 30 305 110 260 190 C 220 255 120 255 80 190 C 35 110 80 30 170 20 Z"
+                  fill="rgba(111,143,78,0.10)" stroke="#9fae7f" stroke-width="2" stroke-dasharray="6 6"/>
+            <path d="M170 30 C 170 100 170 180 170 245" stroke="#9fae7f" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+          </svg>
+          <div class="empty-msg" id="emptyMsg">把「粽葉」拖到這裡開始<br>再加入喜歡的內餡</div>
+          <div class="pile" id="pile"></div>
+        </div>
+
+        <div class="controls">
+          <button class="btn-primary" id="wrapBtn" disabled>包粽子！</button>
+          <button class="btn-secondary" id="resetBtn">清空重來</button>
+        </div>
+        <div class="summary-chips" id="summaryChips"></div>
+      </div>
+
+      <div class="result" id="result">
+        <svg class="zongzi-final" id="zongziFinal" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="100,14 178,196 22,196" fill="#5c7d3e"/>
+          <polygon points="100,14 178,196 100,196" fill="#4a6530"/>
+          <polygon points="100,14 22,196 100,196" fill="#6f8f4e"/>
+          <line class="twine" x1="26" y1="82" x2="174" y2="82" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>
+          <line class="twine" x1="26" y1="132" x2="174" y2="132" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>
+          <line class="twine" x1="100" y1="14" x2="60" y2="196" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>
+          <line class="twine" x1="100" y1="14" x2="140" y2="196" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="100" cy="14" r="7" fill="#8a5a2b"/>
+        </svg>
+        <h3 id="resultName">白粽</h3>
+        <p id="resultDesc">簡單卻經典的原味粽。</p>
+        <div class="summary-chips" id="resultChips"></div>
+        <div class="controls">
+          <button class="btn-primary" id="againBtn">再包一個</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const ICONS = {
+    leaf: `<svg viewBox="0 0 60 60"><path d="M30 4 C46 12 52 30 30 56 C8 30 14 12 30 4 Z" fill="#6f8f4e"/><path d="M30 8 L30 52" stroke="#3f5a2c" stroke-width="2"/></svg>`,
+    rice: `<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="#efe6c8"/><g fill="#fffdf5" stroke="#d8cfa8" stroke-width="1"><ellipse cx="22" cy="24" rx="6" ry="4"/><ellipse cx="34" cy="20" rx="6" ry="4"/><ellipse cx="40" cy="32" rx="6" ry="4"/><ellipse cx="26" cy="36" rx="6" ry="4"/><ellipse cx="18" cy="38" rx="5" ry="3.5"/></g></svg>`,
+    pork: `<svg viewBox="0 0 60 60"><rect x="10" y="16" width="40" height="30" rx="8" fill="#8b4a2b" stroke="#5c2f18" stroke-width="2"/><path d="M16 26 Q30 20 44 26" stroke="#c98a5b" stroke-width="2" fill="none"/><path d="M16 36 Q30 30 44 36" stroke="#c98a5b" stroke-width="2" fill="none"/></svg>`,
+    bamboo: `<svg viewBox="0 0 60 60"><polygon points="30,6 52,50 8,50" fill="#d9cf8a"/><polygon points="30,16 45,50 15,50" fill="#c3b96a" opacity="0.75"/><polygon points="30,26 38,50 22,50" fill="#a99f4e" opacity="0.7"/></svg>`,
+    mushroom: `<svg viewBox="0 0 60 60"><path d="M10 30 Q30 6 50 30 Z" fill="#7a5230"/><g fill="#e9d9b8"><circle cx="22" cy="20" r="2"/><circle cx="32" cy="15" r="2"/><circle cx="40" cy="22" r="2"/></g><rect x="24" y="30" width="12" height="18" rx="3" fill="#e9dcc0"/></svg>`,
+    egg: `<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="#e8a33d"/><path d="M14 34 A20 20 0 0 0 40 46 A24 24 0 0 1 14 34 Z" fill="#c47f1f" opacity="0.5"/></svg>`
+  };
+
+  const INGREDIENTS = [
+    {id:'leaf', name:'粽葉', wrapper:true},
+    {id:'rice', name:'糯米'},
+    {id:'pork', name:'滷豬肉'},
+    {id:'bamboo', name:'竹筍'},
+    {id:'mushroom', name:'香菇'},
+    {id:'egg', name:'鹹蛋黃'}
+  ];
+  const MAX_PER_ITEM = 5;
+
+  const state = {
+    wrapper: false,
+    fillings: {} // id -> count
+  };
+
+  const trayEl = document.getElementById('ingredientTray');
+  const dropzoneEl = document.getElementById('dropzone');
+  const pileEl = document.getElementById('pile');
+  const emptyMsgEl = document.getElementById('emptyMsg');
+  const wrapBtn = document.getElementById('wrapBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const summaryChipsEl = document.getElementById('summaryChips');
+  const gameViewEl = document.getElementById('gameView');
+  const resultEl = document.getElementById('result');
+  const resultNameEl = document.getElementById('resultName');
+  const resultDescEl = document.getElementById('resultDesc');
+  const resultChipsEl = document.getElementById('resultChips');
+  const zongziFinalEl = document.getElementById('zongziFinal');
+  const againBtn = document.getElementById('againBtn');
+
+  // ---- build tray ----
+  const badgeEls = {};
+  INGREDIENTS.forEach(ing => {
+    const card = document.createElement('div');
+    card.className = 'ingredient';
+    card.dataset.id = ing.id;
+    card.innerHTML = ICONS[ing.id] + `<span>${ing.name}</span>`;
+    trayEl.appendChild(card);
+    attachDrag(card, ing);
+  });
+
+  function currentCount(id, ing){
+    return ing.wrapper ? (state.wrapper ? 1 : 0) : (state.fillings[id]||0);
+  }
+
+  function updateBadges(){
+    INGREDIENTS.forEach(ing => {
+      const card = trayEl.querySelector(`[data-id="${ing.id}"]`);
+      let badge = card.querySelector('.badge');
+      const c = currentCount(ing.id, ing);
+      if (c > 0 && !ing.wrapper){
+        if (!badge){
+          badge = document.createElement('div');
+          badge.className = 'badge';
+          card.appendChild(badge);
+        }
+        badge.textContent = c;
+      } else if (badge){
+        badge.remove();
+      }
+      if (ing.wrapper){
+        card.style.opacity = state.wrapper ? 0.55 : 1;
+      }
+    });
+  }
+
+  // ---- drag logic (pointer events, works for mouse + touch) ----
+  function attachDrag(card, ing){
+    let ghost = null;
+    let dragging = false;
+    let startX, startY;
+    let moved = false;
+
+    card.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      startX = e.clientX; startY = e.clientY;
+      moved = false;
+      dragging = true;
+      card.setPointerCapture(e.pointerId);
+    });
+
+    card.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX, dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx,dy) > 6){
+        moved = true;
+        card.classList.add('dragging-source');
+        ghost = document.createElement('div');
+        ghost.className = 'ghost';
+        ghost.innerHTML = ICONS[ing.id];
+        document.body.appendChild(ghost);
+      }
+      if (ghost){
+        ghost.style.left = e.clientX + 'px';
+        ghost.style.top = e.clientY + 'px';
+        const r = dropzoneEl.getBoundingClientRect();
+        const over = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        dropzoneEl.classList.toggle('dragover', over);
+      }
+    });
+
+    function endDrag(e){
+      if (!dragging) return;
+      dragging = false;
+      card.classList.remove('dragging-source');
+      dropzoneEl.classList.remove('dragover');
+      if (ghost){ ghost.remove(); ghost = null; }
+
+      if (!moved){
+        // treat as tap -> add directly
+        addIngredient(ing);
+        return;
+      }
+      const r = dropzoneEl.getBoundingClientRect();
+      const over = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (over) addIngredient(ing);
+    }
+
+    card.addEventListener('pointerup', endDrag);
+    card.addEventListener('pointercancel', endDrag);
+  }
+
+  function addIngredient(ing){
+    if (ing.wrapper){
+      state.wrapper = true;
+    } else {
+      const c = state.fillings[ing.id] || 0;
+      if (c >= MAX_PER_ITEM) return;
+      state.fillings[ing.id] = c + 1;
+    }
+    renderPile();
+    updateBadges();
+    updateWrapButton();
+  }
+
+  function renderPile(){
+    pileEl.innerHTML = '';
+    emptyMsgEl.style.display = (state.wrapper || Object.keys(state.fillings).length) ? 'none' : 'block';
+
+    if (state.wrapper){
+      dropzoneEl.querySelector('.leafshape').setAttribute('fill', 'rgba(111,143,78,0.30)');
+    } else {
+      dropzoneEl.querySelector('.leafshape').setAttribute('fill', 'rgba(111,143,78,0.10)');
+    }
+
+    const zoneW = 340, zoneH = 280;
+    const cx = zoneW/2, cy = zoneH/2 + 20;
+    let seed = 1;
+    function rand(){ seed = (seed*9301+49297) % 233280; return seed/233280; }
+
+    let i = 0;
+    const chips = [];
+    INGREDIENTS.filter(ing => !ing.wrapper).forEach(ing => {
+      const count = state.fillings[ing.id] || 0;
+      if (!count) return;
+      chips.push(`${ing.name} x${count}`);
+      const showCount = Math.min(count, 5);
+      for (let k=0; k<showCount; k++){
+        const item = document.createElement('div');
+        item.className = 'pile-item';
+        item.innerHTML = ICONS[ing.id];
+        const angle = rand()*Math.PI*2;
+        const radius = 18 + rand()*70;
+        const x = cx + Math.cos(angle)*radius - 17;
+        const y = cy*0.55 + Math.sin(angle)*radius*0.6 - 17 + i*2;
+        item.style.left = x+'px';
+        item.style.top = y+'px';
+        item.style.transform = `rotate(${(rand()*40-20).toFixed(1)}deg)`;
+        pileEl.appendChild(item);
+        i++;
+      }
+    });
+
+    summaryChipsEl.innerHTML = '';
+    if (state.wrapper) summaryChipsEl.appendChild(makeChip('粽葉 ✓'));
+    chips.forEach(c => summaryChipsEl.appendChild(makeChip(c)));
+  }
+
+  function makeChip(text){
+    const s = document.createElement('span');
+    s.className = 'chip';
+    s.textContent = text;
+    return s;
+  }
+
+  function updateWrapButton(){
+    const fillingCount = Object.values(state.fillings).reduce((a,b)=>a+b,0);
+    wrapBtn.disabled = !(state.wrapper && fillingCount > 0);
+  }
+
+  resetBtn.addEventListener('click', resetGame);
+  againBtn.addEventListener('click', resetGame);
+
+  function resetGame(){
+    state.wrapper = false;
+    state.fillings = {};
+    renderPile();
+    updateBadges();
+    updateWrapButton();
+    resultEl.classList.remove('show');
+    gameViewEl.style.display = 'flex';
+    zongziFinalEl.classList.remove('tied');
+  }
+
+  wrapBtn.addEventListener('click', () => {
+    const names = [];
+    INGREDIENTS.filter(ing => !ing.wrapper).forEach(ing => {
+      const c = state.fillings[ing.id] || 0;
+      if (c > 0) names.push(ing.name);
+    });
+
+    const { title, desc } = flavorName(names);
+    resultNameEl.textContent = title;
+    resultDescEl.textContent = desc;
+    resultChipsEl.innerHTML = '';
+    names.forEach(n => resultChipsEl.appendChild(makeChip(n)));
+
+    gameViewEl.style.display = 'none';
+    resultEl.classList.add('show');
+    zongziFinalEl.classList.remove('tied');
+    requestAnimationFrame(() => {
+      setTimeout(() => zongziFinalEl.classList.add('tied'), 60);
+    });
+  });
+
+  function flavorName(names){
+    const has = (n) => names.includes(n);
+    const n = names.length;
+    if (n === 0) return {title:'白粽', desc:'只有糯米？其實這樣包不成粽子唷，記得加點內餡再試試！'};
+    if (has('滷豬肉') && has('鹹蛋黃') && has('香菇') && has('竹筍')){
+      return {title:'招牌豪華粽', desc:'五味俱全，這是集大成的滿漢全席粽！'};
+    }
+    if (has('滷豬肉') && has('鹹蛋黃')){
+      return {title:'蛋黃肉粽', desc:'鹹香交織，經典中的經典組合。'};
+    }
+    if (has('滷豬肉') && !has('鹹蛋黃') && !has('香菇') && !has('竹筍')){
+      return {title:'原味肉粽', desc:'簡單直接，滷肉的香氣就是主角。'};
+    }
+    if (!has('滷豬肉') && (has('香菇')||has('竹筍')) ){
+      return {title:'養生素粽', desc:'清爽不油膩，蔬食也能很滿足。'};
+    }
+    if (has('鹹蛋黃') && n === 1){
+      return {title:'蛋黃粽', desc:'金沙流心，蛋黃控的最愛。'};
+    }
+    if (n === 1 && has('糯米')){
+      return {title:'白粽', desc:'簡單卻經典的原味粽，沾糖吃也很棒。'};
+    }
+    return {title:'综合口味粽', desc:'獨家配方，只有你自己包得出來！'};
+  }
+
+  // init
+  renderPile();
+  updateBadges();
+  updateWrapButton();
+})();
+</script>
+</body>
+</html>
